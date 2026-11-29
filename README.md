@@ -101,7 +101,15 @@ sequenceDiagram
 
 Everything runs through [Claude Code hooks](https://code.claude.com/docs/en/hooks) and a few small shell scripts. It doesn't switch if you've already moved to another app or pressed Esc, and with a delay set it skips replies that finish in time.
 
-**Privacy:** it sends nothing anywhere. The only network request is `daily`, which asks leetcode.com for today's question. It keeps settings and your last problem in `~/.config/leetcode-break/`, and state for the current prompt in `$TMPDIR/leetcode-break/`.
+## Privacy
+
+Everything stays on your Mac.
+
+- **Your browser tabs:** to find your LeetCode tab, it reads the URLs of your open tabs through AppleScript. It only acts on and saves the LeetCode one, and never records or sends the others.
+- **Which app you're in:** it notes the app you sent the prompt from, so it can switch you back.
+- **Files it keeps:** settings and your last LeetCode problem in `~/.config/leetcode-break/`, and state for the current prompt in `$TMPDIR/leetcode-break/`. Uninstall removes the plugin, and `rm -rf ~/.config/leetcode-break` removes the rest.
+- **Network:** none, except `/leetcode-break:lc daily`, which asks leetcode.com for today's question and sends nothing about you.
+- **What it doesn't do:** read your prompts or Claude's replies, or change any Claude Code settings or permissions.
 
 ## Uninstall
 

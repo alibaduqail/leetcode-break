@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Privacy section spelling out what the plugin reads and stores
+- Plugin directory listing fields (display name, icon, docs, support and privacy links)
+
 ## 0.1.1 (2026-11-28)
 
 - Plugin icon (Pixel Mono "Programming Browser" by Streamline, CC BY 4.0)
