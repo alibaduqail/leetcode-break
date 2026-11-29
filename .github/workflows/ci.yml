@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shellcheck
+        run: |
+          brew install shellcheck
+          shellcheck -S warning -x scripts/*.sh bin/leetcode-break tests/test.sh tests/shims/*
+
+      - name: Tab scripts compile for installed browsers
+        run: |
+          . scripts/lib.sh
+          for bid in com.apple.Safari com.google.Chrome com.microsoft.edgemac company.thebrowser.dia company.thebrowser.Browser; do
+            if [ -z "$(lb_app_path "$bid")" ]; then echo "skip $bid (not installed)"; continue; fi
+            ( osascript() { [ "$1" = "-" ] && cat > "$RUNNER_TEMP/$bid.applescript"; }; lb_tab "$bid" focus )
+            osacompile -o "$RUNNER_TEMP/$bid.scpt" "$RUNNER_TEMP/$bid.applescript"
+            echo "compiles: $bid"
+          done
+
+      - name: Tests
+        run: bash tests/test.sh
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate plugin
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate . --profile directory

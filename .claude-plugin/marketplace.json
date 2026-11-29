@@ -1,0 +1,12 @@
+{
+  "name": "leetcode-break",
+  "description": "Grind LeetCode while Claude thinks.",
+  "owner": { "name": "alibaduqail" },
+  "plugins": [
+    {
+      "name": "leetcode-break",
+      "source": "./",
+      "description": "Switches to your LeetCode tab while Claude works, then back to Claude when it's done."
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Fake lsappinfo: the frontmost app is whatever bundle ID is in $FAKE_FRONT_FILE
+# (a file, so background processes see changes). No app reports as running.
+case "$1" in
+  front) echo 'ASN:0x0-0x1-"Fake":' ;;
+  info) echo "\"CFBundleIdentifier\"=\"$(cat "$FAKE_FRONT_FILE" 2>/dev/null)\"" ;;
+  find) ;;
+esac
