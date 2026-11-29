@@ -81,26 +81,6 @@ Settings live in `~/.config/leetcode-break/config`. Environment variables overri
 
 Firefox and similar browsers don't let scripts see their tabs, so the plugin just brings them to the front. Set the problem yourself with `/leetcode-break:lc two-sum`.
 
-## How it works
-
-```mermaid
-sequenceDiagram
-    actor You
-    participant CC as Claude Code
-    participant LB as leetcode-break
-    participant B as Browser
-    You->>CC: send a prompt
-    CC->>LB: UserPromptSubmit hook
-    LB->>LB: remember the app you're in
-    LB->>B: focus the LeetCode tab (or reopen it)
-    Note over You,B: you work on LeetCode
-    CC->>LB: Stop hook (or a permission prompt)
-    LB->>You: switch back to where you were
-    LB->>B: note which problem you're on
-```
-
-Everything runs through [Claude Code hooks](https://code.claude.com/docs/en/hooks) and a few small shell scripts. It doesn't switch if you've already moved to another app or pressed Esc, and with a delay set it skips replies that finish in time.
-
 ## Privacy
 
 Everything stays on your Mac.
