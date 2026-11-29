@@ -23,6 +23,7 @@ Send Claude a prompt and your screen switches to LeetCode. When Claude finishes,
 - **Instant.** Switches the moment you send a prompt, and back in about a tenth of a second.
 - **Remembers your problem.** Finds your open LeetCode tab, or reopens the problem you were on if you closed it.
 - **Uses your browser.** Your OS default unless you pick another.
+- **Only when you're here.** Switches for a prompt you just typed, not for scheduled tasks, `/loop` runs or sessions working in the background. The plugin's own `/leetcode-break:lc` command never switches.
 - **Stays out of the way.** Never pulls you away from an app you switched to yourself, and does nothing when you press Esc.
 
 ## Install
@@ -87,9 +88,11 @@ Everything stays on your Mac.
 
 - **Your browser tabs:** to find your LeetCode tab, it reads the URLs of your open tabs through AppleScript. It only acts on and saves the LeetCode one, and never records or sends the others.
 - **Which app you're in:** it notes the app you sent the prompt from, so it can switch you back.
+- **When you last pressed a key:** it asks macOS how long ago your last key press or click was, to tell a prompt you typed from one that ran on its own. It can't see which keys, and stores nothing.
+- **Your prompt:** it looks at the start of each prompt to see whether it's the plugin's own `/leetcode-break:lc` command, and nothing more.
 - **Files it keeps:** settings and your last LeetCode problem in `~/.config/leetcode-break/`, and state for the current prompt in `$TMPDIR/leetcode-break/`. Uninstall removes the plugin, and `rm -rf ~/.config/leetcode-break` removes the rest.
 - **Network:** none, except `/leetcode-break:lc daily`, which asks leetcode.com for today's question and sends nothing about you.
-- **What it doesn't do:** read your prompts or Claude's replies, or change any Claude Code settings or permissions.
+- **What it doesn't do:** store or send your prompts, read Claude's replies, or change any Claude Code settings or permissions.
 
 ## Uninstall
 

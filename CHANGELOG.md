@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Only switches for prompts you just typed: scheduled tasks, `/loop` runs, subagents reporting back and sessions in an app you're not looking at no longer flip you to LeetCode
+- `/leetcode-break:lc` itself no longer switches you
 - Privacy section spelling out what the plugin reads and stores
 - Plugin directory listing fields (display name, icon, docs, support and privacy links)
 

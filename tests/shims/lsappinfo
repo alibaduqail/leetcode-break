@@ -1,8 +1,16 @@
 #!/bin/bash
 # Fake lsappinfo: the frontmost app is whatever bundle ID is in $FAKE_FRONT_FILE
-# (a file, so background processes see changes). No app reports as running.
+# and whatever pid is in $FAKE_FRONT_PID_FILE (files, so background processes see
+# changes). No app reports as running; the pids listed in $FAKE_APP_PIDS_FILE
+# count as apps.
 case "$1" in
   front) echo 'ASN:0x0-0x1-"Fake":' ;;
-  info) echo "\"CFBundleIdentifier\"=\"$(cat "$FAKE_FRONT_FILE" 2>/dev/null)\"" ;;
-  find) ;;
+  info)
+    echo "\"pid\"=$(cat "$FAKE_FRONT_PID_FILE" 2>/dev/null)"
+    echo "\"CFBundleIdentifier\"=\"$(cat "$FAKE_FRONT_FILE" 2>/dev/null)\"" ;;
+  find)
+    case "$2" in
+      pid=*) grep -qx "${2#pid=}" "$FAKE_APP_PIDS_FILE" 2>/dev/null && echo 'ASN:0x0-0x2-"FakeHost":' ;;
+    esac ;;
 esac
+exit 0

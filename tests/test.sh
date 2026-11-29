@@ -1,6 +1,7 @@
 #!/bin/bash
-# Tests for leetcode-break. Safe to run anywhere: lsappinfo and open are faked
-# (tests/shims), the browser is a fake bundle ID, and config lives in a temp folder.
+# Tests for leetcode-break. Safe to run anywhere: lsappinfo, open and the "when did
+# you last press a key" check are faked (tests/shims), the browser is a fake bundle
+# ID, and config lives in a temp folder.
 #   bash tests/test.sh
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"
@@ -9,8 +10,13 @@ trap 'rm -rf "$TMP"' EXIT
 export PATH="$ROOT/tests/shims:$PATH"
 export XDG_CONFIG_HOME="$TMP/config" TMPDIR="$TMP/run/" OPEN_LOG="$TMP/open.log"
 export LEETCODE_BROWSER=com.example.browser FAKE_FRONT_FILE="$TMP/front"
+export FAKE_FRONT_PID_FILE="$TMP/front-pid" FAKE_APP_PIDS_FILE="$TMP/app-pids" FAKE_IDLE_FILE="$TMP/idle"
 front() { echo "$1" > "$FAKE_FRONT_FILE"; }
 front com.example.terminal
+# By default you just pressed Enter in the app this session runs in: the front
+# app is this script (an ancestor of every hook it starts).
+here() { echo $$ > "$FAKE_FRONT_PID_FILE"; : > "$FAKE_APP_PIDS_FILE"; echo 100 > "$FAKE_IDLE_FILE"; }
+here
 unset LEETCODE_DELAY LEETCODE_URL LEETCODE_BREAK_DISABLED
 mkdir -p "$TMPDIR"
 : > "$OPEN_LOG"
@@ -22,8 +28,8 @@ check() { if [ "$2" = "$3" ]; then ok "$1"; else bad "$1" "expected [$3], got [$
 has()   { if grep -qF -- "$3" <<<"$2"; then ok "$1"; else bad "$1" "[$3] not in [$2]"; fi; }
 
 RUN="$TMPDIR/leetcode-break"
-hook() { # SESSION SCRIPT
-  printf '{"session_id":"%s","transcript_path":"%s","hook_event_name":"x"}' "$1" "$TMP/$1.jsonl" |
+hook() { # SESSION SCRIPT [PROMPT]
+  printf '{"session_id":"%s","transcript_path":"%s","hook_event_name":"x","prompt":"%s"}' "$1" "$TMP/$1.jsonl" "${3:-fix the bug}" |
     bash "$ROOT/scripts/$2"
 }
 files() { ls "$RUN/$1" 2>/dev/null | tr '\n' ' ' | sed 's/ $//'; }
@@ -82,11 +88,50 @@ hook h on-done.sh
 printf '{"session_id":"../../etc","transcript_path":"/x"}' | bash "$ROOT/scripts/on-prompt.sh"
 if [ ! -e "$TMP/etc" ] && [ -d "$RUN/etc" ]; then ok "session id can't escape the run folder"; else bad "session id can't escape the run folder"; fi
 
+echo "only for prompts you typed"
+
+wait_bg; : > "$OPEN_LOG"
+hook i on-prompt.sh "/leetcode-break:lc off"; hook i2 on-prompt.sh "/lc 3"; wait_bg
+check "the plugin's own settings command never switches" "$(cat "$OPEN_LOG")$(files i)$(files i2)" ""
+
+: > "$OPEN_LOG"; : > "$TMP/j.jsonl"
+hook j on-prompt.sh '/code-review\\nplease'; wait_bg
+has "other slash commands switch like any prompt" "$(cat "$OPEN_LOG")" "open -b com.example.browser"
+hook j on-done.sh
+
+: > "$OPEN_LOG"; : > "$TMP/l.jsonl"
+hook l on-prompt.sh "/Users/me/app.py is broken"; wait_bg
+has "a prompt that starts with a path still switches" "$(cat "$OPEN_LOG")" "open -b com.example.browser"
+hook l on-done.sh
+
+: > "$OPEN_LOG"
+echo 999999 > "$FAKE_FRONT_PID_FILE"; echo $$ > "$FAKE_APP_PIDS_FILE"
+hook m on-prompt.sh; wait_bg
+check "a session in an app you're not looking at doesn't switch" "$(cat "$OPEN_LOG")$(files m)" ""
+
+: > "$OPEN_LOG"; : > "$TMP/n.jsonl"
+: > "$FAKE_APP_PIDS_FILE"
+hook n on-prompt.sh; wait_bg
+has "still switches when the session's app can't be worked out (tmux)" "$(cat "$OPEN_LOG")" "open -b com.example.browser"
+hook n on-done.sh; here
+
+: > "$OPEN_LOG"
+echo 60000 > "$FAKE_IDLE_FILE"
+hook o on-prompt.sh; wait_bg
+check "a prompt nobody just typed (scheduled task, /loop) doesn't switch" "$(cat "$OPEN_LOG")$(files o)" ""
+
+: > "$OPEN_LOG"; : > "$TMP/p.jsonl"
+: > "$FAKE_IDLE_FILE"
+hook p on-prompt.sh; wait_bg
+has "still switches when the last key press can't be read" "$(cat "$OPEN_LOG")" "open -b com.example.browser"
+hook p on-done.sh; here
+
 echo "url handling"
 . "$ROOT/scripts/lib.sh"
 check "trims submissions from problem URLs" "$(lb_normalize_url https://leetcode.com/problems/two-sum/submissions/1/?envType=x)" "https://leetcode.com/problems/two-sum/"
 check "adds the trailing slash" "$(lb_normalize_url https://leetcode.com/problems/two-sum)" "https://leetcode.com/problems/two-sum/"
 check "keeps non-problem pages as they are" "$(lb_normalize_url 'https://leetcode.com/problemset/?difficulty=EASY')" "https://leetcode.com/problemset/?difficulty=EASY"
+check "reads the prompt" "$(lb_json_field prompt '{"session_id":"abc","prompt_id":"p1","prompt":"/lc off"}')" "/lc off"
 check "reads session id" "$(lb_json_field session_id '{"session_id":"abc","prompt":"say \"session_id\": \"evil\""}')" "abc"
 
 echo "/leetcode-break:lc"

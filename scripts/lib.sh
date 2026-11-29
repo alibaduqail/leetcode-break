@@ -88,6 +88,57 @@ lb_front_app() {
     sed -nE 's/.*"CFBundleIdentifier"="([^"]*)".*/\1/p'
 }
 
+# ---------- did you just type this prompt? ----------
+# UserPromptSubmit also fires for prompts nobody typed (scheduled tasks, /loop,
+# subagents reporting back, messages from other sessions) and the hook input
+# doesn't say which, so on-prompt.sh checks that you're really here.
+
+# A prompt counts as typed if a key or click landed within this many ms.
+LB_TYPED_WITHIN_MS=5000
+
+# lb_is_own_command PROMPT -> true for this plugin's own settings command, which
+# never runs long work. PROMPT is the raw JSON string, so a newline after the
+# name shows up as a backslash.
+lb_is_own_command() {
+  case "$1" in
+    /leetcode-break:lc|/leetcode-break:lc[\ \\]*|/lc|/lc[\ \\]*) return 0 ;;
+  esac
+  return 1
+}
+
+# Is the frontmost app the one this Claude session runs in? Prints yes, no, or
+# unknown. Unknown means no app is among this process's ancestors, which is what
+# tmux, iTerm2 and ssh look like: they detach the shell from the window showing it.
+lb_front_hosts_session() {
+  local front chain p
+  front="$(lsappinfo info -only pid "$(lsappinfo front)" 2>/dev/null | sed -nE 's/.*"pid"=([0-9]+).*/\1/p')"
+  if [ -z "$front" ]; then echo unknown; return 0; fi
+  chain="$(ps -axo pid=,ppid= | awk -v p=$$ '{pp[$1]=$2} END{while (p > 1 && n++ < 64) {print p; p = pp[p]}}')"
+  for p in $chain; do
+    if [ "$p" = "$front" ]; then echo yes; return 0; fi
+  done
+  for p in $chain; do
+    if [ -n "$(lsappinfo find pid="$p" 2>/dev/null)" ]; then echo no; return 0; fi
+  done
+  echo unknown
+}
+
+# Milliseconds since the last key press or mouse click (mouse movement and
+# scrolling don't count). Empty if it can't be read.
+lb_input_idle_ms() {
+  osascript -l JavaScript -e '
+    ObjC.import("CoreGraphics");
+    const key = $.CGEventSourceSecondsSinceLastEventType(0, 10);
+    const click = $.CGEventSourceSecondsSinceLastEventType(0, 1);
+    String(Math.round(Math.min(key, click) * 1000))' 2>/dev/null
+}
+
+# lb_just_typed IDLE_MS -> false only when we know nobody pressed a key just now.
+lb_just_typed() {
+  case "$1" in ''|*[!0-9]*) return 0 ;; esac
+  [ "$1" -le "$LB_TYPED_WITHIN_MS" ]
+}
+
 # lsappinfo answers in ~15 ms; asking via osascript takes ~70.
 lb_app_running() {
   lb_valid_bundle_id "$1" || return 1

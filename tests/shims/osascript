@@ -1,0 +1,7 @@
+#!/bin/bash
+# Fake osascript, only for the "how long since you pressed a key" question: answers
+# with the number of ms in $FAKE_IDLE_FILE. Everything else goes to the real one.
+case "$*" in
+  *CGEventSourceSecondsSinceLastEventType*) cat "$FAKE_IDLE_FILE" 2>/dev/null; exit 0 ;;
+esac
+exec /usr/bin/osascript "$@"

@@ -11,7 +11,7 @@ Thanks for helping out! Issues and pull requests are welcome.
 | `scripts/` | The hook scripts and `lib.sh`, which they all share |
 | `bin/leetcode-break` | The settings command behind `/leetcode-break:lc` |
 | `commands/lc.md` | The `/leetcode-break:lc` slash command |
-| `tests/` | Test suite, with fake `lsappinfo` and `open` commands |
+| `tests/` | Test suite, with fake `lsappinfo`, `open` and `osascript` commands |
 | `assets/` | Icon SVG and the GitHub social preview image |
 
 ## Local setup
@@ -33,7 +33,7 @@ shellcheck -S warning -x scripts/*.sh bin/leetcode-break tests/test.sh tests/shi
 claude plugin validate . --profile directory
 ```
 
-The tests fake `lsappinfo` and `open`, so they never switch your screen or touch your settings. CI runs all three on every push and pull request, plus a check that the tab-finding AppleScript compiles for each browser installed on the runner.
+The tests fake `lsappinfo`, `open` and the key press check in `osascript`, so they never switch your screen or touch your settings. CI runs all three on every push and pull request, plus a check that the tab-finding AppleScript compiles for each browser installed on the runner.
 
 When you add a browser, add its bundle ID to `lb_browser_kind` in `scripts/lib.sh` and its short name to `browser_alias` in `bin/leetcode-break`.
 
