@@ -1,7 +1,7 @@
 {
   "name": "leetcode-break",
   "displayName": "LeetCode Break",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Switches to your LeetCode tab while Claude works, then back to Claude when it's done.",
   "author": { "name": "alibaduqail", "url": "https://github.com/alibaduqail" },
   "homepage": "https://github.com/alibaduqail/leetcode-break",

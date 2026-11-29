@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 (2026-11-28)
 
 - Only switches for prompts you just typed: scheduled tasks, `/loop` runs, subagents reporting back and sessions in an app you're not looking at no longer flip you to LeetCode
 - `/leetcode-break:lc` itself no longer switches you
