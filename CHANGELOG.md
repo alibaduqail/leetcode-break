@@ -1,0 +1,16 @@
+# Changelog
+
+## Unreleased
+
+- Plugin icon (Pixel Mono "Programming Browser" by Streamline, CC BY 4.0)
+- Tidier README, contributing guide, issue and pull request templates
+
+## 0.1.0 (2026-11-28)
+
+First release.
+
+- Switches to your LeetCode tab when you send Claude a prompt, and back when Claude finishes or needs you
+- Uses your OS default browser or one you pick; finds and reopens your LeetCode tab in Chrome-family browsers, Safari, Dia and Arc
+- Remembers the problem you were on
+- Skips the switch when you press Esc or have moved to another app; optional delay
+- `/leetcode-break:lc` to turn it on or off, pick a browser, set a delay or choose a problem

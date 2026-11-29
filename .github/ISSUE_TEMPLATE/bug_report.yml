@@ -1,0 +1,32 @@
+name: Bug report
+description: Something isn't switching the way it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: Output of /leetcode-break:lc
+      description: Paste what `/leetcode-break:lc` prints.
+      render: text
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and version
+      placeholder: Dia 1.2, Chrome 131, Safari 18...
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where do you run Claude Code?
+      options: [Terminal, iTerm, VS Code, Claude desktop app, Other]
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "15.2"
