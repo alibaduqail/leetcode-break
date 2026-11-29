@@ -1,0 +1,32 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching "version" in .claude-plugin/plugin.json)
+# to run the tests and publish a GitHub release with generated notes.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Tag matches plugin version
+        run: |
+          v="$(plutil -extract version raw .claude-plugin/plugin.json)"
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match plugin.json version $v"
+            exit 1
+          fi
+
+      - name: Tests
+        run: bash tests/test.sh
+
+      - name: Create GitHub release
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

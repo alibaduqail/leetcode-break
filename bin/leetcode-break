@@ -1,0 +1,140 @@
+#!/bin/bash
+# leetcode-break settings. Run from Claude Code as /leetcode-break:lc [what].
+# Plugin bin/ folders are on the PATH of Claude's Bash tool, so this also works there.
+#
+# One argument, and it works out what you meant:
+#   (nothing) status   on | off   open   3 (delay)   safari (browser)   default (OS browser)
+#   two-sum | "two sum" | <url> (problem)   daily   clear
+SELF="$0"
+[ -L "$SELF" ] && SELF="$(readlink "$SELF")"
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+. "$ROOT/scripts/lib.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: /leetcode-break:lc [what]
+  (nothing)        Show settings
+  on | off         Resume or pause switching
+  open             Switch to LeetCode now
+  0, 2, 5 ...      Seconds to wait before switching (0 = instantly)
+  safari, chrome, dia, arc, brave, edge, firefox ...   Browser to use
+  default          Use the OS default browser
+  two-sum | <url>  Problem to come back to
+  daily            Today's daily question
+  clear            Forget the problem (opens the problem list)
+EOF
+}
+
+status() {
+  local bid name state
+  bid="$(lb_browser_id)"
+  name="$(lb_app_name "$bid")"
+  [ -z "${LEETCODE_BROWSER:-}" ] && [ -z "$(lb_config_get browser)" ] && name="$name (OS default)"
+  lb_enabled && state=on || state=off
+  echo "leetcode-break: $state · $name · delay $(lb_delay)s"
+  echo "problem: $(lb_last_url)"
+  [ "$(lb_browser_kind "$bid")" = generic ] && echo "note: $name can't show its tabs to scripts, so it's only brought forward"
+  [ "$(lb_home_url)" != "$LB_DEFAULT_URL" ] && echo "home: $(lb_home_url)"
+  [ -n "${LEETCODE_BROWSER:-}${LEETCODE_DELAY:-}${LEETCODE_URL:-}" ] && echo "note: LEETCODE_* environment variables are overriding some settings"
+  return 0
+}
+
+# Short browser names -> bundle IDs.
+browser_alias() {
+  case "$(echo "$1" | tr 'A-Z' 'a-z')" in
+    chrome|"google chrome") echo com.google.Chrome ;;
+    safari) echo com.apple.Safari ;;
+    dia) echo company.thebrowser.dia ;;
+    arc) echo company.thebrowser.Browser ;;
+    brave|"brave browser") echo com.brave.Browser ;;
+    edge|"microsoft edge") echo com.microsoft.edgemac ;;
+    vivaldi) echo com.vivaldi.Vivaldi ;;
+    chromium) echo org.chromium.Chromium ;;
+    firefox) echo org.mozilla.firefox ;;
+    zen) echo app.zen-browser.zen ;;
+  esac
+}
+
+installed() { [ -n "$(lb_app_path "$1")" ]; }
+
+set_browser() { # bundle ID
+  if ! installed "$1"; then echo "That browser isn't installed."; exit 1; fi
+  lb_config_set browser "$1"
+  local note=""
+  [ "$(lb_browser_kind "$1")" = generic ] && note=" (it can't show its tabs to scripts, so it will just be brought forward)"
+  echo "Browser: $(lb_app_name "$1")$note"
+}
+
+set_problem() { # URL or problem name
+  local host url slug
+  host="$(lb_match_host)"
+  case "$1" in
+    http://*|https://*)
+      url="$(lb_normalize_url "$1")"
+      case "$url" in *"$host"*) ;; *) echo "That URL isn't on $host."; exit 1 ;; esac ;;
+    *)
+      slug="$(echo "$1" | tr 'A-Z ' 'a-z-')"
+      if [[ ! "$slug" =~ ^[a-z0-9-]+$ ]]; then usage; exit 1; fi
+      [[ "$host" == leetcode.* ]] || host=leetcode.com
+      url="https://$host/problems/$slug/" ;;
+  esac
+  mkdir -p "$LB_CONFIG_DIR"
+  printf '%s\n' "$url" > "$LB_LAST_URL_FILE"
+  echo "Problem: $url"
+}
+
+set_daily() {
+  local link
+  link="$(curl -s -m 10 https://leetcode.com/graphql \
+    -H 'Content-Type: application/json' -H 'Referer: https://leetcode.com' \
+    -d '{"query":"query { activeDailyCodingChallengeQuestion { link } }"}' |
+    sed -nE 's/.*"link"[[:space:]]*:[[:space:]]*"(\/problems\/[^"]*)".*/\1/p')"
+  if [ -z "$link" ]; then echo "Couldn't fetch today's daily question from leetcode.com."; exit 1; fi
+  mkdir -p "$LB_CONFIG_DIR"
+  printf '%s\n' "https://leetcode.com$link" > "$LB_LAST_URL_FILE"
+  echo "Problem: today's daily, https://leetcode.com$link"
+}
+
+arg="$*"
+arg="${arg//\"/}"
+
+case "$(echo "$arg" | tr 'A-Z' 'a-z')" in
+  ''|status) status ;;
+  on)  lb_config_set enabled ""; echo "leetcode-break is on." ;;
+  off) lb_config_set enabled off; echo "leetcode-break is off." ;;
+  open) lb_show_leetcode; echo "Switched to $(lb_last_url)" ;;
+  default|"browser default") lb_config_set browser ""; echo "Browser: $(lb_app_name "$(lb_browser_id)") (OS default)" ;;
+  daily) set_daily ;;
+  clear) rm -f "$LB_LAST_URL_FILE"; echo "Problem cleared. Next time opens $(lb_home_url)" ;;
+  -h|--help|help) usage ;;
+
+  # Older explicit forms still work: delay 3, browser "Google Chrome", problem two-sum, url <url>
+  delay\ *)
+    n="${arg#* }"; n="${n%s}"
+    if [[ ! "$n" =~ ^[0-9]+$ ]]; then echo "Give a whole number of seconds, e.g. 2"; exit 1; fi
+    lb_config_set delay "$n"
+    [ "$n" = 0 ] && echo "Delay: instant" || echo "Delay: ${n}s" ;;
+  problem\ *) set_problem "${arg#* }" ;;
+  browser\ *)
+    name="${arg#* }"
+    bid="$(browser_alias "$name")"
+    [ -n "$bid" ] || bid="$(osascript -e "id of app \"$name\"" 2>/dev/null)"
+    if [ -z "$bid" ]; then echo "Couldn't find an app called \"$name\"."; exit 1; fi
+    set_browser "$bid" ;;
+  url\ *)
+    case "${arg#* }" in
+      default) lb_config_set url ""; echo "Home page reset to $LB_DEFAULT_URL" ;;
+      http://*|https://*) lb_config_set url "${arg#* }"; echo "Home page: ${arg#* }" ;;
+      *) echo "Give a full URL starting with https://"; exit 1 ;;
+    esac ;;
+
+  *)
+    if [[ "$arg" =~ ^[0-9]+s?$ ]]; then  # 3 or 3s
+      lb_config_set delay "${arg%s}"
+      [ "${arg%s}" = 0 ] && echo "Delay: instant" || echo "Delay: ${arg%s}s"
+    elif bid="$(browser_alias "$arg")" && [ -n "$bid" ]; then
+      set_browser "$bid"
+    else
+      set_problem "$arg"
+    fi ;;
+esac

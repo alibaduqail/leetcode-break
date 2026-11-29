@@ -1,0 +1,9 @@
+{
+  "name": "leetcode-break",
+  "version": "0.1.0",
+  "description": "Switches to your LeetCode tab while Claude works, then back to Claude when it's done.",
+  "author": { "name": "alibaduqail" },
+  "repository": "https://github.com/alibaduqail/leetcode-break",
+  "license": "MIT",
+  "keywords": ["leetcode", "focus", "productivity", "hooks", "macos"]
+}

@@ -1,0 +1,3 @@
+#!/bin/bash
+# Fake open: records the call instead of switching apps.
+echo "open $*" >> "$OPEN_LOG"
