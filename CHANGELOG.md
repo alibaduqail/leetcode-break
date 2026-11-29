@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1 (2026-11-28)
 
 - Plugin icon (Pixel Mono "Programming Browser" by Streamline, CC BY 4.0)
 - Tidier README, contributing guide, issue and pull request templates
